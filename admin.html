@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>THE BOOK — Admin Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:      #06060f;
+    --surf:    #0c0c1a;
+    --surf2:   #111126;
+    --border:  #1a1a30;
+    --border2: #252540;
+    --text:    #c0c0d8;
+    --dim:     #505068;
+    --t0:      #4d9fff;
+    --t1:      #ff4d6d;
+    --t0bg:    rgba(77,159,255,0.07);
+    --t1bg:    rgba(255,77,109,0.07);
+    --amber:   #ffb700;
+    --green:   #00e5a0;
+    --white:   #f0f0ff;
+    --mono:    'JetBrains Mono', monospace;
+    --ui:      'Rajdhani', sans-serif;
+    --big:     'Bebas Neue', cursive;
+    --danger:  #ff3355;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--ui);
+    font-size: 15px;
+    min-height: 100vh;
+  }
+  body::before {
+    content:'';position:fixed;inset:0;pointer-events:none;z-index:999;
+    background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.025) 2px,rgba(0,0,0,0.025) 4px);
+  }
+
+  /* ── HEADER ──────────────────────────────────────────────────── */
+  header {
+    display:flex;align-items:center;justify-content:space-between;
+    padding:0 24px;height:52px;
+    background:var(--surf);border-bottom:1px solid var(--border);
+  }
+  .logo { font-family:var(--big);font-size:26px;letter-spacing:4px;color:var(--amber); }
+  .logo span { color:var(--dim);font-size:14px;letter-spacing:2px;margin-left:12px; }
+  .conn-status {
+    font-family:var(--mono);font-size:10px;
+    display:flex;align-items:center;gap:6px;color:var(--dim);
+  }
+  .conn-dot { width:6px;height:6px;border-radius:50%;background:var(--dim); }
+  .conn-dot.live { background:var(--green);box-shadow:0 0 8px var(--green);animation:pulse 2s infinite; }
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+
+  /* ── LAYOUT ──────────────────────────────────────────────────── */
+  .layout {
+    display:grid;
+    grid-template-columns:280px 1fr 300px;
+    grid-template-rows:1fr;
+    height:calc(100vh - 52px);
+    gap:1px;background:var(--border);
+  }
+  .col {
+    background:var(--bg);
+    overflow-y:auto;
+    scrollbar-width:thin;
+    scrollbar-color:var(--border2) transparent;
+  }
+  section {
+    border-bottom:1px solid var(--border);
+    padding:16px;
+  }
+  .sec-title {
+    font-family:var(--mono);font-size:9px;letter-spacing:3px;
+    text-transform:uppercase;color:var(--dim);
+    margin-bottom:12px;display:flex;align-items:center;gap:8px;
+  }
+  .sec-title::after {
+    content:'';flex:1;height:1px;background:var(--border);
+  }
+
+  /* ── CONTROLS ────────────────────────────────────────────────── */
+  .ctrl-group { margin-bottom:12px; }
+  .ctrl-label {
+    font-family:var(--mono);font-size:10px;color:var(--dim);
+    letter-spacing:2px;margin-bottom:4px;
+  }
+  .ctrl-row { display:flex;gap:8px;align-items:center; }
+  input[type="number"], input[type="text"] {
+    background:var(--surf2);border:1px solid var(--border2);
+    color:var(--white);font-family:var(--mono);font-size:14px;
+    padding:8px 12px;outline:none;width:100%;
+    transition:border-color 0.2s;
+  }
+  input:focus { border-color:var(--amber); }
+  .btn {
+    font-family:var(--big);letter-spacing:2px;font-size:16px;
+    padding:9px 16px;border:none;cursor:pointer;
+    transition:all 0.15s;white-space:nowrap;
+  }
+  .btn-full { width:100%;padding:12px; font-size:18px; }
+  .btn-amber { background:var(--amber);color:#000; }
+  .btn-amber:hover { background:#ffc933;box-shadow:0 0 16px rgba(255,183,0,0.3); }
+  .btn-green { background:var(--green);color:#000; }
+  .btn-green:hover { background:#00ffb3;box-shadow:0 0 16px rgba(0,229,160,0.3); }
+  .btn-t0 { background:var(--t0);color:#000; }
+  .btn-t0:hover { background:#6aafff;box-shadow:0 0 16px rgba(77,159,255,0.3); }
+  .btn-t1 { background:var(--t1);color:#fff; }
+  .btn-t1:hover { background:#ff6b85;box-shadow:0 0 16px rgba(255,77,109,0.3); }
+  .btn-ghost {
+    background:transparent;border:1px solid var(--border2);
+    color:var(--text);
+  }
+  .btn-ghost:hover { border-color:var(--dim);color:var(--white); }
+  .btn-danger { background:var(--danger);color:#fff; }
+  .btn-danger:hover { opacity:0.85; }
+  .btn:disabled { opacity:0.25;cursor:not-allowed;pointer-events:none; }
+
+  /* ── PHASE BADGE ─────────────────────────────────────────────── */
+  .phase-badge {
+    display:inline-block;padding:3px 10px;
+    font-family:var(--mono);font-size:10px;letter-spacing:2px;
+    text-transform:uppercase;
+  }
+  .phase-waiting  { background:rgba(80,80,104,0.3);color:var(--dim); }
+  .phase-betting  { background:rgba(0,229,160,0.15);color:var(--green); }
+  .phase-declaring{ background:rgba(255,183,0,0.15);color:var(--amber); }
+  .phase-finished { background:rgba(77,159,255,0.15);color:var(--t0); }
+
+  /* ── STAT CARDS ──────────────────────────────────────────────── */
+  .stat-grid { display:grid;grid-template-columns:1fr 1fr;gap:8px; }
+  .stat-card {
+    background:var(--surf);border:1px solid var(--border2);
+    padding:10px 12px;
+  }
+  .stat-card .slabel {
+    font-family:var(--mono);font-size:9px;color:var(--dim);
+    letter-spacing:2px;text-transform:uppercase;margin-bottom:2px;
+  }
+  .stat-card .sval {
+    font-family:var(--mono);font-size:18px;color:var(--white);
+    font-weight:700;
+  }
+  .stat-card .sval.amber { color:var(--amber); }
+  .stat-card .sval.green { color:var(--green); }
+  .stat-card .sval.t0 { color:var(--t0); }
+  .stat-card .sval.t1 { color:var(--t1); }
+
+  /* ── ODDS DISPLAY (big) ──────────────────────────────────────── */
+  .odds-main {
+    display:grid;grid-template-columns:1fr 1fr;gap:8px;
+    margin-bottom:12px;
+  }
+  .odds-card {
+    padding:16px;text-align:center;border:1px solid var(--border2);
+  }
+  .odds-card.t0 { border-color:var(--t0);background:var(--t0bg); }
+  .odds-card.t1 { border-color:var(--t1);background:var(--t1bg); }
+  .odds-card .olabel {
+    font-family:var(--mono);font-size:9px;letter-spacing:3px;
+    text-transform:uppercase;
+  }
+  .odds-card.t0 .olabel { color:var(--t0); }
+  .odds-card.t1 .olabel { color:var(--t1); }
+  .odds-card .oval {
+    font-family:var(--mono);font-size:28px;font-weight:700;
+  }
+  .odds-card.t0 .oval { color:var(--t0); }
+  .odds-card.t1 .oval { color:var(--t1); }
+  .odds-card .r-val {
+    font-family:var(--mono);font-size:10px;color:var(--dim);
+  }
+
+  /* ── LOSS BARS ───────────────────────────────────────────────── */
+  .loss-bar-wrap { margin-bottom:10px; }
+  .loss-bar-label {
+    display:flex;justify-content:space-between;
+    font-family:var(--mono);font-size:10px;
+    color:var(--dim);margin-bottom:4px;
+  }
+  .loss-bar {
+    height:6px;background:var(--surf2);position:relative;
+  }
+  .loss-fill {
+    position:absolute;top:0;left:0;height:100%;
+    transition:width 0.5s,background 0.3s;
+  }
+  .loss-lstar-line {
+    position:absolute;top:-3px;height:12px;width:2px;
+    background:var(--amber);
+  }
+
+  /* ── ROUND HISTORY TABLE ─────────────────────────────────────── */
+  .round-table { width:100%;border-collapse:collapse;font-family:var(--mono);font-size:11px; }
+  .round-table th {
+    padding:6px 8px;text-align:left;
+    font-size:9px;letter-spacing:2px;color:var(--dim);
+    border-bottom:1px solid var(--border2);
+    background:var(--surf);
+  }
+  .round-table td { padding:7px 8px;border-bottom:1px solid var(--border); }
+  .round-table tr:hover td { background:var(--surf); }
+  .round-table .cur-row td { background:rgba(0,229,160,0.04); }
+
+  /* ── USER TABLE ──────────────────────────────────────────────── */
+  .user-row {
+    display:grid;
+    grid-template-columns:1fr 80px 80px 24px;
+    gap:8px;align-items:center;
+    padding:8px 0;border-bottom:1px solid var(--border);
+    font-family:var(--mono);font-size:11px;
+  }
+  .user-row .uname { color:var(--white); }
+  .user-row .ubal  { color:var(--green);text-align:right; }
+  .user-row .ubet  { text-align:right; }
+  .user-row .u-bet-t0 { color:var(--t0); }
+  .user-row .u-bet-t1 { color:var(--t1); }
+  .user-row .u-no-bet { color:var(--dim); }
+
+  /* ── FEED ────────────────────────────────────────────────────── */
+  #admin-feed {
+    padding:12px;
+    font-family:var(--mono);font-size:10px;
+    min-height:120px;max-height:200px;overflow-y:auto;
+  }
+  .feed-line {
+    padding:3px 0;border-bottom:1px solid rgba(255,255,255,0.04);
+    display:flex;gap:8px;
+    animation:slide-in 0.2s ease;
+  }
+  @keyframes slide-in{from{opacity:0;transform:translateX(-4px)}to{opacity:1;transform:none}}
+  .feed-line .ts { color:var(--dim);min-width:55px; }
+  .feed-line .msg { color:var(--text); }
+  .feed-line.hi .msg { color:var(--amber); }
+
+  /* ── ODDS CHART ──────────────────────────────────────────────── */
+  canvas { display:block; }
+
+  ::-webkit-scrollbar{width:3px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:var(--border2)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">THE BOOK <span>ADMIN</span></div>
+  <div class="conn-status">
+    <div class="conn-dot" id="conn-dot"></div>
+    <span id="conn-text">CONNECTING...</span>
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- ══ COL 1: CONTROLS ══════════════════════════════════════════ -->
+  <div class="col">
+
+    <!-- Status -->
+    <section>
+      <div class="sec-title">STATUS</div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+        <div class="phase-badge phase-waiting" id="phase-badge">WAITING</div>
+        <div style="font-family:var(--mono);font-size:11px;color:var(--dim)" id="round-text">—</div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="slabel">USERS</div>
+          <div class="sval" id="stat-users">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="slabel">ROUND BETS</div>
+          <div class="sval" id="stat-bets">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="slabel">ROUND POT</div>
+          <div class="sval amber" id="stat-pot">$0</div>
+        </div>
+        <div class="stat-card">
+          <div class="slabel">TOTAL POT</div>
+          <div class="sval amber" id="stat-total-pot">$0</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Start New Game -->
+    <section>
+      <div class="sec-title">NEW GAME</div>
+      <div class="ctrl-group">
+        <div class="ctrl-label">ROUNDS (T)</div>
+        <input type="number" id="ctrl-T" value="10" min="2" max="100">
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-label">OVERROUND (Γ)</div>
+        <input type="number" id="ctrl-gamma" value="1.10" min="1.01" max="2.00" step="0.01">
+      </div>
+      <div style="font-family:var(--mono);font-size:10px;color:var(--dim);margin-bottom:12px;line-height:1.6" id="gamma-advice">
+        Min Γ for profit: —
+      </div>
+      <button class="btn btn-amber btn-full" id="btn-start" onclick="adminStart()">START GAME</button>
+    </section>
+
+    <!-- Round Controls -->
+    <section>
+      <div class="sec-title">ROUND CONTROL</div>
+      <button class="btn btn-green btn-full" id="btn-close" onclick="adminCloseRound()" disabled>CLOSE ROUND &amp; UPDATE ODDS</button>
+    </section>
+
+    <!-- Declare Winner -->
+    <section>
+      <div class="sec-title">DECLARE WINNER</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button class="btn btn-t0" id="btn-t0" onclick="adminDeclare(0)" disabled>TEAM 0 WINS</button>
+        <button class="btn btn-t1" id="btn-t1" onclick="adminDeclare(1)" disabled>TEAM 1 WINS</button>
+      </div>
+    </section>
+
+    <!-- Reset -->
+    <section>
+      <div class="sec-title">RESET</div>
+      <button class="btn btn-danger btn-full" onclick="adminReset()">RESET ALL ($100 EACH)</button>
+    </section>
+
+    <!-- Feed -->
+    <section style="padding:0">
+      <div class="sec-title" style="padding:12px 16px 0">EVENT LOG</div>
+      <div id="admin-feed"></div>
+    </section>
+
+  </div>
+
+  <!-- ══ COL 2: STATS + CHART ══════════════════════════════════════ -->
+  <div class="col">
+
+    <!-- Odds -->
+    <section>
+      <div class="sec-title">CURRENT ODDS</div>
+      <div class="odds-main">
+        <div class="odds-card t0">
+          <div class="olabel">TEAM 0</div>
+          <div class="oval" id="odec0">—</div>
+          <div class="r-val" id="or0">r₀ = —</div>
+        </div>
+        <div class="odds-card t1">
+          <div class="olabel">TEAM 1</div>
+          <div class="oval" id="odec1">—</div>
+          <div class="r-val" id="or1">r₁ = —</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Algorithm Stats -->
+    <section>
+      <div class="sec-title">ALGORITHM STATS — L* = T + √T</div>
+      <div class="stat-grid" style="margin-bottom:12px;">
+        <div class="stat-card">
+          <div class="slabel">L* (OPT. LOSS)</div>
+          <div class="sval amber" id="stat-lstar">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="slabel">MIN Γ</div>
+          <div class="sval" id="stat-mingamma">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="slabel">T0 LOSS ΣT</div>
+          <div class="sval t0" id="stat-lt0">0.00</div>
+        </div>
+        <div class="stat-card">
+          <div class="slabel">T1 LOSS ΣT</div>
+          <div class="sval t1" id="stat-lt1">0.00</div>
+        </div>
+        <div class="stat-card">
+          <div class="slabel">WORST LOSS</div>
+          <div class="sval" id="stat-worst">0.00</div>
+        </div>
+        <div class="stat-card">
+          <div class="slabel">GUARANTEED PROFIT</div>
+          <div class="sval green" id="stat-profit">—</div>
+        </div>
+      </div>
+
+      <!-- Loss factor bars -->
+      <div class="loss-bar-wrap">
+        <div class="loss-bar-label">
+          <span style="color:var(--t0)">TEAM 0 LOSS FACTOR</span>
+          <span id="bar-lt0-val">0.00</span>
+        </div>
+        <div class="loss-bar">
+          <div class="loss-fill" id="bar-lt0" style="background:var(--t0);width:0%"></div>
+          <div class="loss-lstar-line" id="bar-lstar-line" style="left:0%"></div>
+        </div>
+      </div>
+      <div class="loss-bar-wrap">
+        <div class="loss-bar-label">
+          <span style="color:var(--t1)">TEAM 1 LOSS FACTOR</span>
+          <span id="bar-lt1-val">0.00</span>
+        </div>
+        <div class="loss-bar">
+          <div class="loss-fill" id="bar-lt1" style="background:var(--t1);width:0%"></div>
+        </div>
+      </div>
+      <div style="font-family:var(--mono);font-size:9px;color:var(--amber);margin-top:4px">
+        ▲ amber line = L* ceiling
+      </div>
+    </section>
+
+    <!-- Odds Chart -->
+    <section>
+      <div class="sec-title">ODDS HISTORY (r — implied prob Team 1)</div>
+      <canvas id="odds-chart" height="120" style="width:100%;"></canvas>
+    </section>
+
+    <!-- Round Table -->
+    <section>
+      <div class="sec-title">ROUND BREAKDOWN</div>
+      <table class="round-table">
+        <thead>
+          <tr>
+            <th>RND</th><th>r</th><th>q (T1%)</th>
+            <th>T0 POT</th><th>T1 POT</th><th>TOTAL</th>
+            <th>NEXT r</th>
+          </tr>
+        </thead>
+        <tbody id="round-tbody"></tbody>
+      </table>
+    </section>
+
+  </div>
+
+  <!-- ══ COL 3: USERS ══════════════════════════════════════════════ -->
+  <div class="col">
+
+    <section>
+      <div class="sec-title">PLAYERS</div>
+      <div id="user-list">
+        <div style="font-family:var(--mono);font-size:11px;color:var(--dim)">No players connected</div>
+      </div>
+    </section>
+
+    <section>
+      <div class="sec-title">LEADERBOARD</div>
+      <div id="leaderboard">
+        <div style="font-family:var(--mono);font-size:11px;color:var(--dim)">—</div>
+      </div>
+    </section>
+
+    <section>
+      <div class="sec-title">CURRENT ROUND BETS</div>
+      <div id="round-bets-list">
+        <div style="font-family:var(--mono);font-size:11px;color:var(--dim)">No bets yet</div>
+      </div>
+    </section>
+
+  </div>
+
+</div>
+
+<script>
+// ── WEBSOCKET ────────────────────────────────────────────────────────────────
+const WS_URL = `ws://${location.host}`;
+let ws, state = null;
+let oddsHistory = [];
+
+function connect() {
+  ws = new WebSocket(WS_URL);
+  ws.onopen = () => {
+    ws.send(JSON.stringify({ type: 'join', name: 'admin' }));
+    setConn(true);
+  };
+  ws.onmessage = e => handleMsg(JSON.parse(e.data));
+  ws.onclose = () => {
+    setConn(false);
+    setTimeout(connect, 1500);
+  };
+}
+
+function setConn(live) {
+  document.getElementById('conn-dot').className = `conn-dot ${live ? 'live' : ''}`;
+  document.getElementById('conn-text').textContent = live ? 'LIVE' : 'RECONNECTING...';
+}
+
+function handleMsg(msg) {
+  if (msg.type === 'admin_ok' || msg.type === 'state') {
+    applyState(msg.state || msg);
+  }
+  if (msg.type === 'notify') addFeed(msg.message);
+}
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+function applyState(s) {
+  state = s;
+  updateControls(s);
+  updateStats(s);
+  updateOddsDisplay(s);
+  updateRoundTable(s);
+  updateUsers(s);
+  updateChart(s);
+
+  // Advice box
+  const T = parseInt(document.getElementById('ctrl-T').value) || 10;
+  updateGammaAdvice(T);
+}
+
+function updateControls(s) {
+  const phase = s.phase;
+  // Phase badge
+  const badge = document.getElementById('phase-badge');
+  badge.textContent = phase.toUpperCase();
+  badge.className = `phase-badge phase-${phase}`;
+  // Round text
+  document.getElementById('round-text').textContent =
+    phase === 'waiting' ? '—' :
+    phase === 'finished' ? `WINNER: TEAM ${s.winner}` :
+    `ROUND ${s.currentRound} / ${s.T}`;
+  // Buttons
+  const betting    = phase === 'betting';
+  const declaring  = phase === 'declaring' || phase === 'betting';
+  const waiting    = phase === 'waiting' || phase === 'finished';
+  document.getElementById('btn-start').disabled = !waiting;
+  document.getElementById('btn-close').disabled = !betting;
+  document.getElementById('btn-t0').disabled    = !declaring;
+  document.getElementById('btn-t1').disabled    = !declaring;
+}
+
+function updateStats(s) {
+  const roundPot = s.roundBets.reduce((a, b) => a + b.amount, 0);
+  const totalPot = s.rounds.reduce((a, r) => a + r.totalPot, 0) + roundPot;
+
+  document.getElementById('stat-users').textContent = s.users.length;
+  document.getElementById('stat-bets').textContent  = s.roundBets.length;
+  document.getElementById('stat-pot').textContent   = `$${roundPot.toFixed(0)}`;
+  document.getElementById('stat-total-pot').textContent = `$${totalPot.toFixed(0)}`;
+
+  const Lstar = s.Lstar || (s.T + Math.sqrt(s.T));
+  const minG  = s.minGamma || (1 + 1/Math.sqrt(s.T));
+  document.getElementById('stat-lstar').textContent    = Lstar.toFixed(4);
+  document.getElementById('stat-mingamma').textContent = minG.toFixed(4);
+
+  document.getElementById('stat-lt0').textContent   = (s.lT0 || 0).toFixed(4);
+  document.getElementById('stat-lt1').textContent   = (s.lT1 || 0).toFixed(4);
+  document.getElementById('stat-worst').textContent = (s.worstLoss || 0).toFixed(4);
+
+  // Profit estimate
+  const roundsDone = s.rounds.length;
+  if (roundsDone > 0 && s.worstLoss > 0) {
+    const profit = roundsDone - (s.worstLoss / s.overround);
+    document.getElementById('stat-profit').textContent =
+      (profit >= 0 ? '+' : '') + profit.toFixed(4) + ' units';
+    document.getElementById('stat-profit').style.color =
+      profit >= 0 ? 'var(--green)' : 'var(--t1)';
+  } else {
+    document.getElementById('stat-profit').textContent = '—';
+  }
+
+  // Loss bars
+  const worst = Math.max(s.lT0 || 0, s.lT1 || 0, Lstar * 0.1);
+  const scale = Lstar * 1.05; // bar represents 0..Lstar*1.05
+  document.getElementById('bar-lt0').style.width = `${Math.min(100, (s.lT0||0)/scale*100)}%`;
+  document.getElementById('bar-lt1').style.width = `${Math.min(100, (s.lT1||0)/scale*100)}%`;
+  document.getElementById('bar-lt0-val').textContent = (s.lT0||0).toFixed(3);
+  document.getElementById('bar-lt1-val').textContent = (s.lT1||0).toFixed(3);
+  // L* marker
+  document.getElementById('bar-lstar-line').style.left = `${Math.min(98,Lstar/scale*100)}%`;
+}
+
+function updateOddsDisplay(s) {
+  document.getElementById('odec0').textContent = s.decOdds0 ? s.decOdds0.toFixed(4)+'x' : '—';
+  document.getElementById('odec1').textContent = s.decOdds1 ? s.decOdds1.toFixed(4)+'x' : '—';
+  document.getElementById('or0').textContent   = `1−r = ${s.currentOdds ? (1-s.currentOdds).toFixed(4) : '—'}`;
+  document.getElementById('or1').textContent   = `r = ${s.currentOdds ? s.currentOdds.toFixed(4) : '—'}`;
+}
+
+function updateRoundTable(s) {
+  const tbody = document.getElementById('round-tbody');
+  tbody.innerHTML = '';
+  if (!s.rounds || s.rounds.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" style="color:var(--dim);text-align:center;padding:16px">No rounds</td></tr>';
+    return;
+  }
+  [...s.rounds].reverse().forEach(r => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td style="color:var(--dim)">${r.round}</td>
+      <td style="color:var(--amber)">${r.r.toFixed(4)}</td>
+      <td>
+        <span style="color:var(--t1)">${(r.q*100).toFixed(1)}%</span>
+        <div style="width:60px;height:3px;background:var(--border2);display:inline-block;margin-left:4px;vertical-align:middle;position:relative;">
+          <div style="position:absolute;top:0;left:0;height:100%;width:${(r.q*100).toFixed(0)}%;background:var(--t1)"></div>
+        </div>
+      </td>
+      <td style="color:var(--t0)">$${r.t0Total.toFixed(0)}</td>
+      <td style="color:var(--t1)">$${r.t1Total.toFixed(0)}</td>
+      <td>$${r.totalPot.toFixed(0)}</td>
+      <td style="color:var(--green)">${r.nextOdds ? r.nextOdds.toFixed(4) : '—'}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function updateUsers(s) {
+  const users = [...(s.users || [])];
+
+  // Current round bets list
+  const rbEl = document.getElementById('round-bets-list');
+  if (!s.roundBets || s.roundBets.length === 0) {
+    rbEl.innerHTML = '<div style="font-family:var(--mono);font-size:11px;color:var(--dim)">No bets yet</div>';
+  } else {
+    const t0 = s.roundBets.filter(b=>b.team===0).reduce((a,b)=>a+b.amount,0);
+    const t1 = s.roundBets.filter(b=>b.team===1).reduce((a,b)=>a+b.amount,0);
+    rbEl.innerHTML = `
+      <div style="display:flex;gap:16px;font-family:var(--mono);font-size:11px;margin-bottom:10px;">
+        <span style="color:var(--t0)">T0: $${t0.toFixed(2)}</span>
+        <span style="color:var(--t1)">T1: $${t1.toFixed(2)}</span>
+        <span style="color:var(--dim)">${s.roundBets.length} bets</span>
+      </div>
+      ${s.roundBets.map(b => `
+        <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;padding:4px 8px;margin-bottom:2px;background:var(--surf);border-left:2px solid ${b.team===0?'var(--t0)':'var(--t1)'}">
+          <span style="color:${b.team===0?'var(--t0)':'var(--t1)'}">${b.name}</span>
+          <span style="color:var(--white)">$${b.amount.toFixed(2)} → T${b.team}</span>
+        </div>`).join('')}
+    `;
+  }
+
+  // User list
+  const ulEl = document.getElementById('user-list');
+  if (users.length === 0) {
+    ulEl.innerHTML = '<div style="font-family:var(--mono);font-size:11px;color:var(--dim)">No players connected</div>';
+  } else {
+    ulEl.innerHTML = `
+      <div style="display:grid;grid-template-columns:1fr 70px 80px 28px;gap:6px;font-family:var(--mono);font-size:9px;color:var(--dim);letter-spacing:2px;padding-bottom:6px;border-bottom:1px solid var(--border2);margin-bottom:6px;">
+        <span>NAME</span><span style="text-align:right">BALANCE</span><span style="text-align:right">BET</span><span></span>
+      </div>
+      ${users.map(u => {
+        const rb = s.roundBets.find(b => b.userId === u.id);
+        return `
+          <div style="display:grid;grid-template-columns:1fr 70px 80px 28px;gap:6px;align-items:center;padding:5px 0;border-bottom:1px solid var(--border);font-family:var(--mono);font-size:11px;">
+            <span style="color:var(--white)">${u.name}</span>
+            <span style="color:var(--green);text-align:right">$${u.balance.toFixed(2)}</span>
+            <span style="text-align:right;color:${rb ? (rb.team===0?'var(--t0)':'var(--t1)') : 'var(--dim)'}">
+              ${rb ? `$${rb.amount.toFixed(0)} T${rb.team}` : '—'}
+            </span>
+            <span style="font-size:9px;color:var(--dim)">${rb ? '✓' : ''}</span>
+          </div>`;
+      }).join('')}
+    `;
+  }
+
+  // Leaderboard
+  const sorted = [...users].sort((a,b) => b.balance - a.balance);
+  const lbEl = document.getElementById('leaderboard');
+  if (sorted.length === 0) {
+    lbEl.innerHTML = '<div style="font-family:var(--mono);font-size:11px;color:var(--dim)">—</div>';
+  } else {
+    lbEl.innerHTML = sorted.map((u, i) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--border);font-family:var(--mono);font-size:11px;">
+        <span>
+          <span style="color:${i===0?'var(--amber)':i===1?'var(--dim)':i===2?'#cd7f32':'var(--dim)'};">${i+1}. </span>
+          <span style="color:var(--white)">${u.name}</span>
+        </span>
+        <span style="color:${u.balance >= 100 ? 'var(--green)' : 'var(--t1)'}">
+          $${u.balance.toFixed(2)}
+          <span style="font-size:9px;color:${u.balance>=100?'var(--green)':'var(--t1)'}">
+            (${u.balance>=100?'+':''}${(u.balance-100).toFixed(2)})
+          </span>
+        </span>
+      </div>`).join('');
+  }
+}
+
+// ── CANVAS ODDS CHART ─────────────────────────────────────────────────────────
+function updateChart(s) {
+  const canvas = document.getElementById('odds-chart');
+  const W = canvas.offsetWidth; const H = 120;
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  ctx.fillStyle = '#0c0c1a';
+  ctx.fillRect(0, 0, W, H);
+
+  const data = s.rounds.map(r => r.r);
+  if (s.phase === 'betting' || s.phase === 'declaring') data.push(s.currentOdds);
+
+  // Grid lines
+  [0.25, 0.5, 0.75].forEach(v => {
+    const y = H - v * H;
+    ctx.beginPath();
+    ctx.strokeStyle = '#1a1a30';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4,4]);
+    ctx.moveTo(0, y); ctx.lineTo(W, y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#505068';
+    ctx.font = '9px JetBrains Mono';
+    ctx.fillText(v.toFixed(2), 4, y - 3);
+  });
+
+  // 0.5 center line
+  ctx.beginPath();
+  ctx.strokeStyle = '#2a2a45';
+  ctx.lineWidth = 1;
+  ctx.moveTo(0, H/2); ctx.lineTo(W, H/2);
+  ctx.stroke();
+
+  if (data.length < 2) {
+    // Show placeholder
+    ctx.fillStyle = '#505068';
+    ctx.font = '10px JetBrains Mono';
+    ctx.textAlign = 'center';
+    ctx.fillText('Odds will appear here as rounds complete', W/2, H/2 + 4);
+    return;
+  }
+
+  const step = W / (data.length - 1);
+
+  // Fill gradient under line
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, 'rgba(255,77,109,0.2)');
+  grad.addColorStop(1, 'rgba(77,159,255,0.05)');
+  ctx.beginPath();
+  ctx.moveTo(0, H - data[0] * H);
+  data.forEach((v, i) => ctx.lineTo(i * step, H - v * H));
+  ctx.lineTo((data.length-1)*step, H);
+  ctx.lineTo(0, H);
+  ctx.closePath();
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // Line
+  ctx.beginPath();
+  ctx.strokeStyle = '#ffb700';
+  ctx.lineWidth = 2;
+  ctx.lineJoin = 'round';
+  data.forEach((v, i) => {
+    const x = i * step, y = H - v * H;
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+
+  // Dots
+  data.forEach((v, i) => {
+    const x = i * step, y = H - v * H;
+    ctx.beginPath();
+    ctx.arc(x, y, 3, 0, Math.PI*2);
+    ctx.fillStyle = '#ffb700';
+    ctx.fill();
+  });
+
+  // Current odds label
+  const last = data[data.length-1];
+  ctx.fillStyle = '#ffb700';
+  ctx.font = 'bold 11px JetBrains Mono';
+  ctx.textAlign = 'right';
+  ctx.fillText(`r=${last.toFixed(4)}`, W - 8, H - last * H - 8);
+}
+
+// ── GAMMA ADVICE ──────────────────────────────────────────────────────────────
+function updateGammaAdvice(T) {
+  const minG = 1 + 1/Math.sqrt(T);
+  const Lstar = T + Math.sqrt(T);
+  document.getElementById('gamma-advice').innerHTML =
+    `Min Γ for profit: <span style="color:var(--amber)">${minG.toFixed(4)}</span><br>` +
+    `L* = T+√T = <span style="color:var(--amber)">${Lstar.toFixed(2)}</span><br>` +
+    `Penalty: <span style="color:var(--dim)">1/√T = ${(1/Math.sqrt(T)).toFixed(4)}</span>`;
+}
+document.getElementById('ctrl-T').addEventListener('input', e => {
+  updateGammaAdvice(parseInt(e.target.value)||10);
+});
+updateGammaAdvice(10);
+
+// ── ADMIN ACTIONS ─────────────────────────────────────────────────────────────
+function adminStart() {
+  const T = parseInt(document.getElementById('ctrl-T').value);
+  const overround = parseFloat(document.getElementById('ctrl-gamma').value);
+  if (!T || T < 2) { addFeed('⚠ T must be ≥ 2'); return; }
+  if (!overround || overround < 1.01) { addFeed('⚠ Overround must be > 1'); return; }
+  ws.send(JSON.stringify({ type: 'admin_start', T, overround }));
+}
+
+function adminCloseRound() {
+  ws.send(JSON.stringify({ type: 'admin_close_round' }));
+}
+
+function adminDeclare(team) {
+  if (!confirm(`Declare Team ${team} as winner?`)) return;
+  ws.send(JSON.stringify({ type: 'admin_declare', team }));
+}
+
+function adminReset() {
+  if (!confirm('Reset game and restore everyone to $100?')) return;
+  ws.send(JSON.stringify({ type: 'admin_reset' }));
+}
+
+// ── FEED ──────────────────────────────────────────────────────────────────────
+function addFeed(msg) {
+  const el = document.getElementById('admin-feed');
+  const ts = new Date().toLocaleTimeString('en', { hour12:false, hour:'2-digit', minute:'2-digit', second:'2-digit' });
+  const div = document.createElement('div');
+  div.className = 'feed-line hi';
+  div.innerHTML = `<span class="ts">${ts}</span><span class="msg">${msg}</span>`;
+  el.prepend(div);
+  if (el.children.length > 50) el.removeChild(el.lastChild);
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+connect();
+</script>
+</body>
+</html>

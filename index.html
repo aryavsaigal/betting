@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>THE BOOK — Betting Terminal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:       #080810;
+    --surface:  #0f0f1a;
+    --border:   #1e1e32;
+    --border2:  #2a2a45;
+    --text:     #c8c8e0;
+    --dim:      #5a5a7a;
+    --t0:       #4d9fff;   /* Team 0 — Blue */
+    --t1:       #ff4d6d;   /* Team 1 — Red  */
+    --t0dim:    #1a2a40;
+    --t1dim:    #40101a;
+    --amber:    #ffb700;
+    --green:    #00e5a0;
+    --white:    #ffffff;
+    --mono:     'JetBrains Mono', monospace;
+    --ui:       'Rajdhani', sans-serif;
+    --display:  'Bebas Neue', cursive;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--ui);
+    font-size: 16px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── SCANLINE OVERLAY ─────────────────────────────────────────── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 999; pointer-events: none;
+    background: repeating-linear-gradient(
+      0deg, transparent, transparent 2px,
+      rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px
+    );
+  }
+
+  /* ── JOIN SCREEN ──────────────────────────────────────────────── */
+  #join-screen {
+    position: fixed; inset: 0; z-index: 100;
+    background: var(--bg);
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column; gap: 32px;
+  }
+  #join-screen .logo {
+    font-family: var(--display);
+    font-size: 80px;
+    letter-spacing: 8px;
+    color: var(--white);
+    text-shadow: 0 0 40px rgba(255,183,0,0.4);
+    animation: flicker 4s infinite;
+  }
+  @keyframes flicker {
+    0%,96%,100% { opacity:1; }
+    97% { opacity:0.85; }
+    98% { opacity:1; }
+    99% { opacity:0.9; }
+  }
+  #join-screen .sub {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--dim);
+    letter-spacing: 4px;
+    text-transform: uppercase;
+  }
+  .join-box {
+    display: flex; flex-direction: column; gap: 16px;
+    width: 320px;
+    border: 1px solid var(--border2);
+    padding: 32px;
+    background: var(--surface);
+  }
+  .join-box input {
+    background: var(--bg);
+    border: 1px solid var(--border2);
+    color: var(--white);
+    font-family: var(--mono);
+    font-size: 14px;
+    padding: 12px 16px;
+    outline: none;
+    width: 100%;
+    transition: border-color 0.2s;
+  }
+  .join-box input:focus { border-color: var(--amber); }
+  .join-box input::placeholder { color: var(--dim); }
+  .btn {
+    font-family: var(--display);
+    letter-spacing: 3px;
+    font-size: 18px;
+    padding: 12px 24px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.15s;
+    width: 100%;
+  }
+  .btn-amber { background: var(--amber); color: #000; }
+  .btn-amber:hover { background: #ffc933; box-shadow: 0 0 20px rgba(255,183,0,0.3); }
+  .btn-t0 { background: var(--t0); color: #000; }
+  .btn-t0:hover { background: #6aafff; box-shadow: 0 0 20px rgba(77,159,255,0.4); }
+  .btn-t1 { background: var(--t1); color: #fff; }
+  .btn-t1:hover { background: #ff6b85; box-shadow: 0 0 20px rgba(255,77,109,0.4); }
+  .btn-ghost {
+    background: transparent;
+    border: 1px solid var(--border2);
+    color: var(--text);
+  }
+  .btn-ghost:hover { border-color: var(--dim); color: var(--white); }
+  .btn:disabled { opacity: 0.3; cursor: not-allowed; pointer-events: none; }
+
+  /* ── MAIN LAYOUT ──────────────────────────────────────────────── */
+  #app { display: none; min-height: 100vh; }
+
+  /* ── HEADER ───────────────────────────────────────────────────── */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 24px;
+    height: 56px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .logo-sm {
+    font-family: var(--display);
+    font-size: 28px;
+    letter-spacing: 4px;
+    color: var(--amber);
+  }
+  .header-info {
+    display: flex; align-items: center; gap: 24px;
+    font-family: var(--mono); font-size: 12px;
+  }
+  .balance-display {
+    display: flex; align-items: center; gap: 8px;
+    color: var(--green);
+  }
+  .balance-display .label { color: var(--dim); font-size: 10px; }
+  .balance-display .val {
+    font-size: 18px; font-weight: 700;
+    transition: color 0.3s;
+  }
+  .balance-display .val.up { color: #00ff88; animation: flash-green 0.5s; }
+  .balance-display .val.down { color: var(--t1); animation: flash-red 0.5s; }
+  @keyframes flash-green { 0%,100% {} 50% { text-shadow: 0 0 20px #00ff88; } }
+  @keyframes flash-red   { 0%,100% {} 50% { text-shadow: 0 0 20px var(--t1); } }
+  .player-name { color: var(--white); font-size: 13px; }
+
+  /* ── PHASE BANNER ─────────────────────────────────────────────── */
+  #phase-banner {
+    text-align: center;
+    padding: 10px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+  }
+  .phase-waiting  { background: rgba(90,90,122,0.2); color: var(--dim); }
+  .phase-betting  { background: rgba(0,229,160,0.08); color: var(--green); }
+  .phase-declaring{ background: rgba(255,183,0,0.08); color: var(--amber); }
+  .phase-finished { background: rgba(77,159,255,0.08); color: var(--t0); }
+
+  /* ── MAIN GRID ────────────────────────────────────────────────── */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    grid-template-rows: auto 1fr;
+    gap: 1px;
+    background: var(--border);
+    height: calc(100vh - 57px - 37px);
+  }
+  .panel {
+    background: var(--bg);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .panel-head {
+    padding: 10px 20px;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--dim);
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .panel-head .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--amber);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  .panel-body { padding: 20px; flex: 1; overflow-y: auto; }
+
+  /* ── ODDS DISPLAY ─────────────────────────────────────────────── */
+  .odds-block {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 16px;
+    align-items: center;
+    margin-bottom: 24px;
+  }
+  .team-card {
+    border: 1px solid var(--border2);
+    padding: 20px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .team-card::before {
+    content: '';
+    position: absolute; inset: 0;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .team-card.t0::before { background: var(--t0dim); }
+  .team-card.t1::before { background: var(--t1dim); }
+  .team-card:hover { border-color: currentColor; }
+  .team-card:hover::before { opacity: 1; }
+  .team-card.t0 { color: var(--t0); }
+  .team-card.t1 { color: var(--t1); }
+  .team-card .team-label {
+    font-family: var(--display);
+    font-size: 28px;
+    letter-spacing: 2px;
+    position: relative;
+  }
+  .team-card .team-odds {
+    font-family: var(--mono);
+    font-size: 32px;
+    font-weight: 700;
+    position: relative;
+    transition: all 0.3s;
+  }
+  .team-card .team-odds.changed { animation: odds-flash 0.4s; }
+  @keyframes odds-flash { 0%,100%{} 50%{transform: scale(1.1);} }
+  .team-card .odds-label {
+    font-size: 10px; color: var(--dim);
+    letter-spacing: 2px; text-transform: uppercase;
+    position: relative;
+  }
+  .vs-sep {
+    font-family: var(--display);
+    font-size: 24px;
+    color: var(--dim);
+    text-align: center;
+  }
+
+  /* ── BET FORM ─────────────────────────────────────────────────── */
+  .bet-form {
+    border: 1px solid var(--border2);
+    padding: 20px;
+    background: var(--surface);
+  }
+  .bet-form-title {
+    font-family: var(--display);
+    font-size: 16px;
+    letter-spacing: 2px;
+    color: var(--dim);
+    margin-bottom: 16px;
+  }
+  .amount-row {
+    display: flex; gap: 8px; margin-bottom: 16px; align-items: center;
+  }
+  .amount-row input {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border2);
+    color: var(--white);
+    font-family: var(--mono);
+    font-size: 20px;
+    padding: 10px 16px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .amount-row input:focus { border-color: var(--amber); }
+  .quick-bets {
+    display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap;
+  }
+  .quick-bet {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 4px 10px;
+    background: var(--bg);
+    border: 1px solid var(--border2);
+    color: var(--dim);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .quick-bet:hover { border-color: var(--amber); color: var(--amber); }
+  .team-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  /* ── ROUND INDICATOR ──────────────────────────────────────────── */
+  .round-indicator {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 20px;
+  }
+  .round-pips {
+    display: flex; gap: 4px; flex-wrap: wrap;
+  }
+  .pip {
+    width: 14px; height: 14px;
+    border: 1px solid var(--border2);
+  }
+  .pip.done  { background: var(--dim); border-color: var(--dim); }
+  .pip.open  { background: var(--amber); border-color: var(--amber); animation: pulse 1s infinite; }
+  .pip.future{ background: transparent; }
+  .round-text {
+    font-family: var(--mono); font-size: 11px; color: var(--dim);
+  }
+
+  /* ── MY BET STATUS ────────────────────────────────────────────── */
+  .my-bet-status {
+    padding: 12px 16px;
+    border: 1px solid var(--border2);
+    background: var(--surface);
+    font-family: var(--mono);
+    font-size: 12px;
+    display: none;
+  }
+  .my-bet-status.show { display: block; }
+  .my-bet-status .label { color: var(--dim); font-size: 10px; letter-spacing: 2px; }
+  .my-bet-status .bet-detail { color: var(--white); font-size: 14px; margin-top: 4px; }
+
+  /* ── LIVE FEED ────────────────────────────────────────────────── */
+  #feed {
+    flex: 1;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border2) transparent;
+  }
+  .feed-item {
+    padding: 8px 20px;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 11px;
+    display: flex; align-items: flex-start; gap: 8px;
+    animation: slide-in 0.3s ease;
+  }
+  @keyframes slide-in { from { opacity:0; transform: translateX(10px); } to { opacity:1; transform: none; } }
+  .feed-item .ts { color: var(--dim); min-width: 60px; }
+  .feed-item .msg { color: var(--text); flex: 1; }
+  .feed-item.notify .msg { color: var(--amber); }
+  .feed-item.bet-t0 .msg { color: var(--t0); }
+  .feed-item.bet-t1 .msg { color: var(--t1); }
+
+  /* ── ROUND HISTORY (right panel) ──────────────────────────────── */
+  .history-row {
+    display: grid;
+    grid-template-columns: 28px 1fr 1fr 1fr;
+    gap: 8px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 11px;
+    align-items: center;
+  }
+  .history-row .rnd { color: var(--dim); }
+  .history-row .stat { color: var(--text); }
+  .history-row .q-bar {
+    height: 4px;
+    background: var(--border2);
+    position: relative;
+  }
+  .history-row .q-fill {
+    position: absolute; top: 0; left: 0; height: 100%;
+    background: var(--t1);
+    transition: width 0.5s;
+  }
+  .history-head {
+    display: grid;
+    grid-template-columns: 28px 1fr 1fr 1fr;
+    gap: 8px;
+    padding: 0 0 8px;
+    font-size: 9px; color: var(--dim);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border2);
+    margin-bottom: 8px;
+  }
+
+  /* ── RESULT MODAL ─────────────────────────────────────────────── */
+  #result-modal {
+    display: none;
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(8,8,16,0.9);
+    align-items: center; justify-content: center;
+  }
+  #result-modal.show { display: flex; }
+  .result-box {
+    border: 1px solid var(--amber);
+    background: var(--surface);
+    padding: 48px;
+    text-align: center;
+    min-width: 340px;
+    animation: scale-in 0.4s cubic-bezier(0.175,0.885,0.32,1.275);
+  }
+  @keyframes scale-in { from{transform:scale(0.8);opacity:0} to{transform:scale(1);opacity:1} }
+  .result-box .winner-label {
+    font-family: var(--display);
+    font-size: 12px;
+    letter-spacing: 5px;
+    color: var(--dim);
+    margin-bottom: 8px;
+  }
+  .result-box .winner-team {
+    font-family: var(--display);
+    font-size: 64px;
+    line-height: 1;
+    margin-bottom: 16px;
+  }
+  .result-box .payout-label {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--dim);
+    margin-bottom: 4px;
+  }
+  .result-box .payout-val {
+    font-family: var(--mono);
+    font-size: 36px;
+    font-weight: 700;
+    color: var(--green);
+  }
+  .result-box .payout-val.zero { color: var(--t1); }
+
+  /* ── WAITING STATE ────────────────────────────────────────────── */
+  .waiting-msg {
+    text-align: center;
+    padding: 60px 20px;
+    font-family: var(--display);
+    font-size: 18px;
+    letter-spacing: 3px;
+    color: var(--dim);
+  }
+  .waiting-msg .blink { animation: blink 1.2s infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); }
+</style>
+</head>
+<body>
+
+<!-- ── JOIN SCREEN ─────────────────────────────────────────────────────── -->
+<div id="join-screen">
+  <div class="logo">THE BOOK</div>
+  <div class="sub">Optimal Online Bookmaking Terminal</div>
+  <div class="join-box">
+    <input id="name-input" type="text" placeholder="Enter your name" maxlength="24" autocomplete="off">
+    <button class="btn btn-amber" onclick="joinGame()">ENTER THE MARKET</button>
+  </div>
+</div>
+
+<!-- ── MAIN APP ────────────────────────────────────────────────────────── -->
+<div id="app">
+  <header>
+    <div class="logo-sm">THE BOOK</div>
+    <div class="header-info">
+      <div style="display:flex;flex-direction:column;align-items:flex-end;">
+        <div class="balance-display">
+          <div>
+            <div class="label">BALANCE</div>
+            <div class="val" id="balance-val">$100.00</div>
+          </div>
+        </div>
+      </div>
+      <div class="player-name" id="player-name-display"></div>
+    </div>
+  </header>
+
+  <div id="phase-banner" class="phase-waiting">WAITING FOR GAME</div>
+
+  <div class="main-grid">
+
+    <!-- ── LEFT: BETTING PANEL ──────────────────────────────────── -->
+    <div class="panel">
+      <div class="panel-head"><div class="dot"></div> MARKET</div>
+      <div class="panel-body" id="market-body">
+        <div class="waiting-msg">
+          <div class="blink">AWAITING MARKET OPEN</div>
+          <div style="margin-top:16px;font-size:12px;font-family:var(--mono);color:var(--dim)">Admin will start the game shortly</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── RIGHT: FEED + HISTORY ──────────────────────────────── -->
+    <div class="panel" style="grid-row:1/3;">
+      <div class="panel-head"><div class="dot"></div> ROUND HISTORY</div>
+      <div class="panel-body" id="history-body" style="padding:16px;">
+        <div class="history-head">
+          <span>RND</span><span>ODDS</span><span>T1 %</span><span>POT</span>
+        </div>
+        <div id="history-rows"></div>
+      </div>
+      <div class="panel-head"><div class="dot"></div> LIVE FEED</div>
+      <div id="feed" style="flex:1;overflow-y:auto;"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── RESULT MODAL ────────────────────────────────────────────────────── -->
+<div id="result-modal">
+  <div class="result-box">
+    <div class="winner-label">WINNER</div>
+    <div class="winner-team" id="result-team"></div>
+    <div class="payout-label">YOUR PAYOUT</div>
+    <div class="payout-val" id="result-payout"></div>
+    <div style="margin-top:8px;font-family:var(--mono);font-size:11px;color:var(--dim)" id="result-balance"></div>
+    <button class="btn btn-ghost" style="margin-top:24px;width:auto;padding:10px 32px;" onclick="closeResult()">CONTINUE</button>
+  </div>
+</div>
+
+<script>
+// ── WEBSOCKET ────────────────────────────────────────────────────────────────
+const WS_URL = `ws://${location.host}`;
+let ws, myName, myUserId, state = null;
+let prevBalance = 100;
+
+function joinGame() {
+  const name = document.getElementById('name-input').value.trim();
+  if (!name) { document.getElementById('name-input').focus(); return; }
+  myName = name;
+  document.getElementById('player-name-display').textContent = name.toUpperCase();
+  connect(name);
+}
+
+document.getElementById('name-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') joinGame();
+});
+
+function connect(name) {
+  ws = new WebSocket(WS_URL);
+  ws.onopen = () => ws.send(JSON.stringify({ type: 'join', name }));
+  ws.onmessage = e => handleMsg(JSON.parse(e.data));
+  ws.onclose = () => setTimeout(() => connect(myName), 2000);
+}
+
+// ── MESSAGE HANDLER ───────────────────────────────────────────────────────────
+function handleMsg(msg) {
+  if (msg.type === 'welcome') {
+    myUserId = msg.userId;
+    document.getElementById('join-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    applyState(msg.state);
+    return;
+  }
+  if (msg.type === 'state') { applyState(msg.state); return; }
+  if (msg.type === 'notify') { addFeed(msg.message, 'notify'); return; }
+  if (msg.type === 'bet_ack') {
+    if (msg.error) { showError(msg.error); }
+    return;
+  }
+  if (msg.type === 'result') {
+    showResult(msg.winner, msg.payout, msg.balance);
+    return;
+  }
+}
+
+// ── STATE APPLICATION ──────────────────────────────────────────────────────────
+function applyState(s) {
+  state = s;
+  updateBalance(s.myBalance ?? 100);
+  updatePhaseBanner(s.phase, s.currentRound, s.T);
+  updateHistory(s.rounds);
+  updateMarket(s);
+}
+
+function updateBalance(bal) {
+  const el = document.getElementById('balance-val');
+  const prev = parseFloat(el.textContent.replace('$','')) || 100;
+  el.textContent = '$' + bal.toFixed(2);
+  if (bal > prev + 0.01) { el.className = 'val up'; setTimeout(() => el.className = 'val', 600); }
+  else if (bal < prev - 0.01) { el.className = 'val down'; setTimeout(() => el.className = 'val', 600); }
+}
+
+function updatePhaseBanner(phase, rnd, T) {
+  const el = document.getElementById('phase-banner');
+  const texts = {
+    waiting:   'AWAITING MARKET OPEN',
+    betting:   `ROUND ${rnd} OF ${T} — BETTING OPEN`,
+    declaring: `ALL ${T} ROUNDS COMPLETE — AWAITING RESULT`,
+    finished:  'MARKET CLOSED — FINAL',
+  };
+  el.textContent = texts[phase] || phase.toUpperCase();
+  el.className = `phase-${phase}`;
+}
+
+function updateMarket(s) {
+  const body = document.getElementById('market-body');
+
+  if (s.phase === 'waiting') {
+    body.innerHTML = `<div class="waiting-msg"><div class="blink">AWAITING MARKET OPEN</div><div style="margin-top:16px;font-size:12px;font-family:var(--mono);color:var(--dim)">Admin will start the game shortly</div></div>`;
+    return;
+  }
+  if (s.phase === 'finished') {
+    body.innerHTML = `<div class="waiting-msg">MARKET CLOSED<br><div style="font-size:14px;margin-top:12px;font-family:var(--mono);color:var(--green)">WINNER: TEAM ${s.winner}</div></div>`;
+    return;
+  }
+  if (s.phase === 'declaring') {
+    body.innerHTML = `<div class="waiting-msg"><div class="blink">AWAITING RESULT</div><div style="margin-top:16px;font-size:12px;font-family:var(--mono);color:var(--dim)">Admin is declaring the winner</div></div>`;
+    return;
+  }
+
+  // Betting phase
+  const alreadyBet = s.myRoundBet;
+  const canBet = s.phase === 'betting' && !alreadyBet;
+
+  const pips = Array.from({ length: s.T }, (_, i) => {
+    const r = i + 1;
+    if (r < s.currentRound) return `<div class="pip done" title="Round ${r} done"></div>`;
+    if (r === s.currentRound) return `<div class="pip open" title="Round ${r} open"></div>`;
+    return `<div class="pip future" title="Round ${r}"></div>`;
+  }).join('');
+
+  body.innerHTML = `
+    <div class="round-indicator">
+      <div class="round-pips">${pips}</div>
+      <div class="round-text">ROUND ${s.currentRound} / ${s.T}</div>
+    </div>
+
+    <div class="odds-block">
+      <div class="team-card t0" onclick="selectTeam(0)">
+        <div class="team-label">TEAM 0</div>
+        <div class="team-odds" id="odds-t0">${s.decOdds0.toFixed(3)}x</div>
+        <div class="odds-label">payout per $1</div>
+      </div>
+      <div class="vs-sep">VS</div>
+      <div class="team-card t1" onclick="selectTeam(1)">
+        <div class="team-label">TEAM 1</div>
+        <div class="team-odds" id="odds-t1">${s.decOdds1.toFixed(3)}x</div>
+        <div class="odds-label">payout per $1</div>
+      </div>
+    </div>
+
+    <div class="my-bet-status ${alreadyBet ? 'show' : ''}" id="my-bet-status">
+      <div class="label">YOUR BET THIS ROUND</div>
+      <div class="bet-detail">${alreadyBet ? `$${alreadyBet.amount.toFixed(2)} on TEAM ${alreadyBet.team}` : ''}</div>
+    </div>
+
+    ${canBet ? `
+    <div class="bet-form">
+      <div class="bet-form-title">PLACE YOUR BET</div>
+      <div class="amount-row">
+        <span style="font-family:var(--mono);font-size:20px;color:var(--amber)">$</span>
+        <input type="number" id="bet-amount" min="1" max="${(s.myBalance||100).toFixed(0)}" step="1" value="10" style="background:var(--bg);border:1px solid var(--border2);color:var(--white);font-family:var(--mono);font-size:20px;padding:10px 12px;outline:none;flex:1;border-left:none;">
+      </div>
+      <div class="quick-bets">
+        <span class="quick-bet" onclick="setAmt(5)">$5</span>
+        <span class="quick-bet" onclick="setAmt(10)">$10</span>
+        <span class="quick-bet" onclick="setAmt(25)">$25</span>
+        <span class="quick-bet" onclick="setAmt(50)">$50</span>
+        <span class="quick-bet" onclick="setAmt(${Math.floor(s.myBalance||100)})">ALL IN</span>
+      </div>
+      <div class="team-btns">
+        <button class="btn btn-t0" onclick="placeBet(0)">BET TEAM 0</button>
+        <button class="btn btn-t1" onclick="placeBet(1)">BET TEAM 1</button>
+      </div>
+    </div>
+    ` : alreadyBet ? `<div style="text-align:center;padding:20px;font-family:var(--mono);font-size:11px;color:var(--dim)">Waiting for admin to close the round...</div>` : ''}
+
+    <div style="margin-top:20px;">
+      <div style="font-family:var(--mono);font-size:10px;color:var(--dim);letter-spacing:2px;margin-bottom:10px;">CURRENT ROUND BETS</div>
+      <div id="live-bets" style="display:flex;flex-direction:column;gap:4px;">
+        ${(s.roundBets||[]).map(b => `
+          <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;padding:4px 8px;background:var(--surface);border-left:2px solid ${b.team===0?'var(--t0)':'var(--t1)'}">
+            <span style="color:${b.team===0?'var(--t0)':'var(--t1)'}">${b.name}</span>
+            <span style="color:var(--text)">$${b.amount.toFixed(2)} → T${b.team}</span>
+          </div>`).join('')}
+        ${(s.roundBets||[]).length === 0 ? '<div style="font-family:var(--mono);font-size:11px;color:var(--dim)">No bets yet this round</div>' : ''}
+      </div>
+    </div>
+  `;
+}
+
+function updateHistory(rounds) {
+  const el = document.getElementById('history-rows');
+  if (!rounds || rounds.length === 0) {
+    el.innerHTML = '<div style="font-family:var(--mono);font-size:11px;color:var(--dim)">No rounds completed</div>';
+    return;
+  }
+  el.innerHTML = [...rounds].reverse().map(r => `
+    <div class="history-row">
+      <span class="rnd">${r.round}</span>
+      <span class="stat" style="color:var(--amber)">${r.r.toFixed(3)}</span>
+      <div style="display:flex;align-items:center;gap:4px;">
+        <div class="q-bar" style="flex:1;min-width:40px">
+          <div class="q-fill" style="width:${(r.q*100).toFixed(0)}%"></div>
+        </div>
+        <span class="stat" style="font-size:10px">${(r.q*100).toFixed(0)}%</span>
+      </div>
+      <span class="stat">$${r.totalPot.toFixed(0)}</span>
+    </div>
+  `).join('');
+}
+
+// ── ACTIONS ───────────────────────────────────────────────────────────────────
+let selectedTeam = null;
+
+function selectTeam(team) {
+  selectedTeam = team;
+  document.querySelectorAll('.team-card').forEach((c, i) => {
+    c.style.borderWidth = i === team ? '2px' : '1px';
+  });
+}
+
+function setAmt(v) {
+  const el = document.getElementById('bet-amount');
+  if (el) el.value = v;
+}
+
+function placeBet(team) {
+  const amtEl = document.getElementById('bet-amount');
+  const amount = parseFloat(amtEl?.value);
+  if (!amount || amount <= 0) { showError('Enter a valid amount'); return; }
+  ws.send(JSON.stringify({ type: 'bet', team, amount }));
+}
+
+function addFeed(msg, cls = '') {
+  const feed = document.getElementById('feed');
+  const ts = new Date().toLocaleTimeString('en', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const el = document.createElement('div');
+  el.className = `feed-item ${cls}`;
+  el.innerHTML = `<span class="ts">${ts}</span><span class="msg">${msg}</span>`;
+  feed.prepend(el);
+  if (feed.children.length > 80) feed.removeChild(feed.lastChild);
+}
+
+function showError(msg) {
+  addFeed(`⚠ ${msg}`, 'notify');
+}
+
+function showResult(winner, payout, balance) {
+  const modal = document.getElementById('result-modal');
+  document.getElementById('result-team').textContent = `TEAM ${winner}`;
+  document.getElementById('result-team').style.color = winner === 0 ? 'var(--t0)' : 'var(--t1)';
+  document.getElementById('result-payout').textContent = payout > 0 ? `+$${payout.toFixed(2)}` : '$0.00';
+  document.getElementById('result-payout').className = `payout-val ${payout === 0 ? 'zero' : ''}`;
+  document.getElementById('result-balance').textContent = `NEW BALANCE: $${balance.toFixed(2)}`;
+  modal.classList.add('show');
+}
+
+function closeResult() {
+  document.getElementById('result-modal').classList.remove('show');
+}
+</script>
+</body>
+</html>
